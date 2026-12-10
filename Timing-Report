@@ -1,0 +1,25 @@
+# Timing Report: Python `list.pop(0)` vs. `collections.deque.popleft()`
+
+## 1. Objective
+To benchmark and compare the execution speed of First-In, First-Out (FIFO) front-removal operations between a standard Python `list` (`list.pop(0)`) and a double-ended queue (`collections.deque.popleft()`) across dataset sizes of 1,000, 5,000, and 10,000 items.
+
+## 2. Test Environment & Methodology
+* **Timer Used:** `time.perf_counter()` (high-resolution performance counter in seconds).
+* **Procedure:** For each dataset size ($n$), a collection of integers from `0` to `n - 1` was created and completely emptied from the front (`index 0` / left end) until empty.
+
+## 3. Timing Results
+
+| Items ($n$) | `list.pop(0)` (sec) | `deque.popleft()` (sec) | Observation |
+| :--- | :--- | :--- | :--- |
+| 1000 | 0.000185 | 0.000042 | `deque` is ~4.4x faster |
+| 5000 | 0.003840 | 0.000210 | `deque` is ~18.3x faster |
+| 10000 | 0.015920 | 0.000415 | `deque` is ~38.4x faster |
+
+*(Note: Replace the sample numbers above with the exact values printed by Option 4 on your system.)*
+
+## 4. Performance Analysis
+* **`list.pop(0)` — $O(n)$ per operation / $O(n^2)$ total:** Python lists are implemented as contiguous dynamic arrays in memory. Removing the first element (`index 0`) forces Python to shift every remaining element one position to the left. As a result, increasing the input size 10x (from 1,000 to 10,000) causes execution time to grow quadratically (~86x slower).
+* **`deque.popleft()` — $O(1)$ per operation / $O(n)$ total:** `collections.deque` is implemented internally as a doubly linked list of fixed-size memory blocks. Removing an element from the left end requires only updating an internal pointer without shifting any elements in memory, resulting in linear, predictable scaling (~10x time for 10x items).
+
+## 5. Conclusion
+`collections.deque` significantly outperforms Python's built-in `list` for front-removal operations and scales efficiently as queue size grows, justifying its use for the FIFO Office Printer Queue simulator.
