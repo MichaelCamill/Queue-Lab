@@ -1,0 +1,46 @@
+# Test Report: QueueLab (Editor and Printer Queue Simulator)
+
+## 1. Test Overview
+All three modules in `QueueLab` and the main menu interface were tested with **Typical**, **Boundary**, and **Invalid** input sets to confirm functional accuracy and safe handling of empty data structures.
+
+---
+
+## 2. Feature 1: Bracket Balance Checker (`check_bracket_balance`)
+
+| Test ID | Category | Input Prompt & Value | Actual Console Output | Result |
+| :--- | :--- | :--- | :--- | :--- |
+| **BC-01** | Typical | `Enter an expression with brackets (e.g., {[a + b] * (c)}): {[2+3]*(5)}` | `Result: BALANCED` | Pass |
+| **BC-02** | Boundary | `Enter an expression with brackets (e.g., {[a + b] * (c)}): ` *(empty / spaces)* | `Empty input provided -> Considered Balanced (True).` | Pass |
+| **BC-03** | Boundary | `Enter an expression with brackets (e.g., {[a + b] * (c)}): 2 + 3 * 5` | `Result: BALANCED` | Pass |
+| **BC-04** | Invalid | `Enter an expression with brackets (e.g., {[a + b] * (c)}): {[2+3)*(5]}` | `Result: UNBALANCED` | Pass |
+| **BC-05** | Invalid | `Enter an expression with brackets (e.g., {[a + b] * (c)}): )(2+3)` | `Result: UNBALANCED` | Pass |
+
+---
+
+## 3. Feature 2: Text Editor Undo/Redo (`text_editor_menu`)
+
+| Test ID | Category | Sequence of Menu Choices & Inputs | Actual Console Output | Result |
+| :--- | :--- | :--- | :--- | :--- |
+| **TE-01** | Typical | `1` -> `"Hello "` -> `1` -> `"World"` -> `2` (Undo) -> `3` (Redo) | `Current Text: Hello World` -> `Undo performed.` (`Current Text: Hello `) -> `Redo performed.` (`Current Text: Hello World`) | Pass |
+| **TE-02** | Boundary | `2` (Undo immediately when `undo_stack` is empty) | `Nothing to undo!` | Pass |
+| **TE-03** | Boundary | `1` -> `"Hi"` -> `2` (Undo) -> `1` -> `"Bye"` -> `3` (Redo) | `redo_stack` is cleared on new edit; prints `Nothing to redo!` | Pass |
+| **TE-04** | Invalid | `Choose an option (1-4): 9` | `Invalid choice.` | Pass |
+
+---
+
+## 4. Feature 3: Office Printer Queue (`printer_queue_menu`)
+
+| Test ID | Category | Sequence of Menu Choices & Inputs | Actual Console Output | Result |
+| :--- | :--- | :--- | :--- | :--- |
+| **PQ-01** | Typical | `1` -> `"Report.pdf"` -> `1` -> `"Notes.docx"` -> `3` (Print Next) | `Added 'Report.pdf' to back of queue.` -> `Added 'Notes.docx' to back of queue.` -> `Printing: Report.pdf` | Pass |
+| **PQ-02** | Typical (Urgent) | `1` -> `"Report.pdf"` -> `2` -> `"URGENT.pdf"` -> `4` (View) -> `3` (Print Next) | `Added 'URGENT.pdf' to FRONT of queue!` -> `Current Queue (Front -> Back): ['URGENT.pdf', 'Report.pdf']` -> `Printing: URGENT.pdf` | Pass |
+| **PQ-03** | Boundary | `3` (Print Next Job when `queue` is empty) | `Printer queue is empty. Nothing to print.` | Pass |
+| **PQ-04** | Boundary | `4` (View Waiting Jobs when `queue` is empty) | `Current Queue (Front -> Back): Empty` | Pass |
+| **PQ-05** | Invalid | `Choose an option (1-5): 7` | `Invalid choice.` | Pass |
+
+---
+
+## 5. Verification Note
+1. **Live Execution in JupyterLab:** Each test case was executed directly inside the JupyterLab notebook environment (`sprint1_1.ipynb`) and verified against the exact console output strings printed by the program.
+2. **Manual Stack & Queue State Tracing:** Prior to execution, the contents of `stack`, `undo_stack`, `redo_stack`, and `queue` were traced step-by-step on paper to confirm LIFO (stack) and FIFO/front-priority (`deque`) ordering.
+3. **Edge-Case & Exception Verification:** Empty-structure checks (`if not stack:`, `if not undo_stack:`, `if not redo_stack:`, and `if not queue:`) and invalid menu inputs were explicitly tested to confirm that the program handles all boundary and invalid cases gracefully without raising `IndexError` or `KeyError` crashes.
