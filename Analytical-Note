@@ -1,0 +1,36 @@
+# Analytical Note: QueueLab (Editor and Printer Queue Simulator)
+
+## 1. Design Choices
+
+* **Single Stack (`list`) for Bracket Balance Checking:**
+  * **Why it was chosen:** Nested brackets follow a strict **Last-In, First-Out (LIFO)** rule—the most recently opened bracket must always be the first one closed. A standard Python `list` provides $O(1)$ amortized `.append()` (push) and `.pop()` operations at the right end, making it lightweight and ideal for single-pass expression validation.
+* **Two Stacks (`undo_stack` and `redo_stack`) for Text Editor History:**
+  * **Why it was chosen:** A single stack can only revert backward through past states; once a state is popped, it is lost. Pairing two LIFO stacks preserves undone states on `redo_stack` so they can be restored forward, while clearing `redo_stack` upon any new edit maintains a clean, linear edit timeline.
+* **Double-Ended Queue (`collections.deque`) for Office Printer Queue:**
+  * **Why it was chosen:** Standard print jobs require **First-In, First-Out (FIFO)** processing (`append()` at the back, `popleft()` from the front), whereas urgent jobs must jump directly to the front (`appendleft()`). Unlike a standard `list`—where `pop(0)` takes $O(n)$ time due to shifting elements in memory—`collections.deque` performs both `appendleft()` and `popleft()` in **$O(1)$ constant time**.
+* **Defensive Empty-Structure Guards:**
+  * Every `.pop()` and `.popleft()` operation is preceded by an explicit emptiness check (`if not stack:` / `if not queue:`), preventing runtime `IndexError` crashes and providing clear user feedback.
+
+---
+
+## 2. Limitations of the Current Solution
+
+* **High Memory Overhead in Text Editor Snapshots:**
+  * Storing complete copies of `current_text` on `undo_stack` and `redo_stack` after every edit consumes $O(N \times M)$ memory (where $N$ is the number of edits and $M$ is document length), which becomes inefficient for large documents.
+* **Binary Priority Only in the Printer Queue:**
+  * The printer simulator only supports two priority tiers: **Normal** (back of queue) and **Urgent** (front of queue). If multiple urgent jobs arrive, the newest urgent job jumps ahead of earlier urgent jobs (LIFO among urgent items), and there is no support for intermediate priority levels (e.g., High, Medium, Low).
+* **Lack of Data Persistence:**
+  * All editor text, undo/redo histories, and pending print jobs are stored purely in volatile RAM and are lost as soon as the program exits.
+* **Single-Threaded CLI Interface:**
+  * The simulator runs synchronously in a command-line loop, meaning print jobs do not process in the background while new jobs are being added.
+
+---
+
+## 3. Real-World Improvements
+
+* **Delta/Diff-Based History (Command Pattern) for Text Editor:**
+  * Instead of saving full text snapshots on every edit, store lightweight **edit operations (deltas)**—such as `(action="insert", position=5, text="World")`—and cap stack depth (e.g., max 100 undo steps) to dramatically reduce memory usage.
+* **Multi-Level Priority Queue (`heapq`) for Printer Scheduling:**
+  * Replace the two-tier `deque` with a **Min-Heap Priority Queue (`heapq`)** keyed by `(priority_level, timestamp, job_name)`. This allows unlimited priority levels while using `timestamp` as a tie-breaker so urgent jobs still print in strict FIFO order relative to one another.
+* **Persistent Storage & Background Worker Thread:**
+  * Serialize queue and document states to a local database (e.g., SQLite) or JSON file so work survives restarts, and use Python's `threading` or `asyncio` module to simulate an asynchronous background printer daemon that processes jobs automatically.
